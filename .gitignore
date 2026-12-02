@@ -5,3 +5,13 @@ node_modules/
 __pycache__/
 validacao-local/
 *.zip
+var/
+backups/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pfx
+*.p12
+*.pem
+secrets/

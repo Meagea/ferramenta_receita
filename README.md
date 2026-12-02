@@ -2,13 +2,15 @@
 
 **Abrir protótipo:** [meagea.github.io/ferramenta_receita](https://meagea.github.io/ferramenta_receita/)
 
-Repositório público por autorização do responsável. Contém somente o protótipo e dados fictícios.
+Repositório público por autorização do responsável. Contém demonstrações com dados fictícios e o código do servidor interno; não contém banco de dados da empresa.
 
-Protótipo navegável para avaliar os fluxos de Regime Regular, Simples Nacional e DANFSe. Usa somente fixtures fictícias, sem cálculo tributário e sem conexão com as APIs da Receita. Não é um produto oficial da Receita Federal.
+A versão 0.2 acrescenta **gestão persistente em SQLite para VM interna**. Consulte o [guia de execução e homologação](GUIA-VM-SQLITE.md). Abra a [demonstração de gestão](https://meagea.github.io/ferramenta_receita/gestao.html) para explorar os módulos sem persistência. Para o servidor: Node.js 24.19.0 ou superior da linha 24, `npm test` e `npm start`; acesso inicial em `http://127.0.0.1:4174`. Login próprio permanece fora do escopo; Projetos mantém o controle de acesso existente.
+
+Os módulos legados abaixo são um protótipo navegável para avaliar os fluxos de Regime Regular, Simples Nacional e DANFSe. Usa somente fixtures fictícias, sem cálculo tributário e sem conexão com as APIs da Receita. Não é um produto oficial da Receita Federal.
 
 ## Explorar localmente
 
-A pasta `dist` já contém o aplicativo pronto. Abra `dist/index.html` num navegador moderno. Não é necessário instalar dependências. Para uma prévia HTTP com Node.js 20 ou superior:
+A pasta `dist` já contém o aplicativo pronto. Abra `dist/index.html` num navegador moderno. Não é necessário instalar dependências. Para uma prévia HTTP com Node.js 24.19.0 ou superior da linha 24:
 
 ```sh
 npm run check

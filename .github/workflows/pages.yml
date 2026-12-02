@@ -21,8 +21,14 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, conferido em 01/12/2026
         with:
           persist-credentials: false
-      - name: Verificar o protótipo
-        run: node scripts/check.mjs
+      - name: Preparar Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.19.0'
+      - name: Verificar o protótipo e o servidor
+        run: |
+          npm run check
+          npm test
       - name: Configurar Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Preparar os arquivos estáticos

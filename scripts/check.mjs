@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = path.join(root, 'dist');
@@ -23,4 +24,13 @@ for (const mode of ['regular', 'simples']) {
 assert.equal((await readFile(path.join(dist, 'amostras/nfse-exemplo-demonstrativo.xml'), 'utf8')).trim(), demo.xml.trim());
 const pdf = await readFile(path.join(dist, 'amostras/danfse-demonstrativo.pdf'));
 assert(pdf.subarray(0, 5).toString() === '%PDF-');
-console.log('Arquivos, fixtures, recursos locais e sintaxe verificados. Nenhuma regra fiscal executada.');
+const management=await readFile(path.join(dist,'gestao.html'),'utf8');
+for(const match of management.matchAll(/(?:src|href)="(\.\/[^"#]+)"/g))await access(path.resolve(dist,match[1]));
+const runtimeContext=vm.createContext({window:{}});
+new vm.Script(await readFile(path.join(dist,'assets/runtime.js'),'utf8')).runInContext(runtimeContext);
+assert.equal(runtimeContext.window.RTC_RUNTIME.mode,'demo','O runtime estático deve permanecer demonstrativo.');
+for(const file of ['management.js','management-csv.js','management-domain.js','management-demo.js']){
+  const result=spawnSync(process.execPath,['--check',path.join(dist,'assets',file)],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+}
+console.log('Recursos locais, fixtures legadas, runtime demonstrativo e sintaxe da gestão verificados.');
