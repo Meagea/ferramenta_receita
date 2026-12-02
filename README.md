@@ -1,5 +1,9 @@
 # RTC · Espaço contábil
 
+**Abrir protótipo:** [meagea.github.io/ferramenta_receita](https://meagea.github.io/ferramenta_receita/)
+
+Repositório público por autorização do responsável. Contém somente o protótipo e dados fictícios.
+
 Protótipo navegável para avaliar os fluxos de Regime Regular, Simples Nacional e DANFSe. Usa somente fixtures fictícias, sem cálculo tributário e sem conexão com as APIs da Receita. Não é um produto oficial da Receita Federal.
 
 ## Explorar localmente
@@ -27,7 +31,7 @@ Os valores são fixos. Selecionar um cenário não executa regras legais, alíqu
 
 ## Publicar em github.io
 
-Este projeto não foi publicado automaticamente. Não contém endereço de API interna, credenciais nem dados da empresa.
+A publicação é acionada manualmente pelo workflow e está ativa no repositório Meagea/ferramenta_receita. Não contém endereço de API interna, credenciais nem dados da empresa.
 
 1. Projetos cria um repositório próprio, por exemplo `rtc-prototipo`, na conta/organização escolhida. Não alterar os repositórios da Receita.
 2. Enviar o conteúdo desta pasta, incluindo `dist`, `scripts`, `package.json` e `.github/workflows/pages.yml`. O ZIP de entrega preserva a pasta oculta `.github`; o upload web costuma ocultá-la. Para esse caso, usar Git ou criar o arquivo de workflow pela interface.
