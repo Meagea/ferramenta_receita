@@ -65,6 +65,20 @@ CREATE TABLE IF NOT EXISTS audit (
 CREATE TABLE IF NOT EXISTS mutation_receipts (
  key TEXT PRIMARY KEY, digest TEXT NOT NULL, result_json TEXT NOT NULL, created_at TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS recipients (
+ id INTEGER PRIMARY KEY, cnpj TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+ municipality TEXT NOT NULL, state TEXT NOT NULL, ibge_code TEXT NOT NULL,
+ postal_code TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL,
+ district TEXT NOT NULL, email TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS invoice_drafts (
+ id INTEGER PRIMARY KEY, reference TEXT NOT NULL UNIQUE,
+ recipient_id INTEGER NOT NULL REFERENCES recipients(id), service_id INTEGER NOT NULL REFERENCES services(id),
+ competence TEXT NOT NULL, payload_json TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','reviewed','discarded')),
+ reviewed_by TEXT NOT NULL DEFAULT '', reviewed_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS invoice_drafts_period ON invoice_drafts(competence);
 CREATE INDEX IF NOT EXISTS documents_period ON documents(competence);
 CREATE INDEX IF NOT EXISTS expenses_period ON expenses(competence);
 CREATE INDEX IF NOT EXISTS bank_date ON bank_transactions(date);

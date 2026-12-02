@@ -4,7 +4,7 @@
 
 Repositório público por autorização do responsável. Contém demonstrações com dados fictícios e o código do servidor interno; não contém banco de dados da empresa.
 
-A versão 0.2 acrescenta **gestão persistente em SQLite para VM interna**. Consulte o [guia de execução e homologação](GUIA-VM-SQLITE.md). Abra a [demonstração de gestão](https://meagea.github.io/ferramenta_receita/gestao.html) para explorar os módulos sem persistência. Para o servidor: Node.js 24.19.0 ou superior da linha 24, `npm test` e `npm start`; acesso inicial em `http://127.0.0.1:4174`. Login próprio permanece fora do escopo; Projetos mantém o controle de acesso existente.
+A versão 0.3 acrescenta cadastro de tomadores e preparação de NFS-e B2B com escolha A1, A3 ou gov.br. O [guia de emissão de Curitiba](EMISSAO-NFSE-CURITIBA.md) distingue o fluxo assistido no portal oficial da integração automática ainda pendente. A versão 0.2 acrescentou **gestão persistente em SQLite para VM interna**. Consulte o [guia de execução e homologação](GUIA-VM-SQLITE.md). Abra a [demonstração de gestão](https://meagea.github.io/ferramenta_receita/gestao.html) para explorar os módulos sem persistência. Para o servidor: Node.js 24.19.0 ou superior da linha 24, `npm test` e `npm start`; acesso inicial em `http://127.0.0.1:4174`. Login próprio permanece fora do escopo; Projetos mantém o controle de acesso existente.
 
 Os módulos legados abaixo são um protótipo navegável para avaliar os fluxos de Regime Regular, Simples Nacional e DANFSe. Usa somente fixtures fictícias, sem cálculo tributário e sem conexão com as APIs da Receita. Não é um produto oficial da Receita Federal.
 

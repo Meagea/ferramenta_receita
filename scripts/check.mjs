@@ -29,7 +29,7 @@ for(const match of management.matchAll(/(?:src|href)="(\.\/[^"#]+)"/g))await acc
 const runtimeContext=vm.createContext({window:{}});
 new vm.Script(await readFile(path.join(dist,'assets/runtime.js'),'utf8')).runInContext(runtimeContext);
 assert.equal(runtimeContext.window.RTC_RUNTIME.mode,'demo','O runtime estático deve permanecer demonstrativo.');
-for(const file of ['management.js','management-csv.js','management-domain.js','management-demo.js']){
+for(const file of ['management.js','management-csv.js','management-domain.js','management-demo.js','issuance-domain.js','issuance-ui.js']){
   const result=spawnSync(process.execPath,['--check',path.join(dist,'assets',file)],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);
 }

@@ -30,9 +30,9 @@ export function createApplication(store,{origin='http://127.0.0.1:4174',secureCo
       ensure(!path.includes('\\')&&!path.includes('\0'),'Caminho inválido.',400);
       if(path==='/assets/runtime.js'&&req.method==='GET'){
         ensure(!['cross-site','same-site'].includes(req.headers['sec-fetch-site']),'Acesso somente pela origem interna.',403);
-        const session=sessionFor(req,res,true);res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});return res.end(`window.RTC_RUNTIME=${JSON.stringify({mode:'server',csrf:session.token,version:'0.2.0'})};`);
+        const session=sessionFor(req,res,true);res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});return res.end(`window.RTC_RUNTIME=${JSON.stringify({mode:'server',csrf:session.token,version:'0.3.0'})};`);
       }
-      if(path==='/api/health'&&req.method==='GET')return json(res,200,{status:'ok',version:'0.2.0',storage:'sqlite',fiscal_integration:false});
+      if(path==='/api/health'&&req.method==='GET')return json(res,200,{status:'ok',version:'0.3.0',storage:'sqlite',fiscal_integration:false});
       if(path.startsWith('/api/')) {
         ensure(sessionFor(req,res),'Sessão expirada. Recarregue o aplicativo.',403);
         if(req.method==='GET'){
@@ -47,12 +47,15 @@ export function createApplication(store,{origin='http://127.0.0.1:4174',secureCo
         const key=req.headers['idempotency-key'];ensure(typeof key==='string'&&/^[a-f0-9-]{20,80}$/i.test(key),'Identificador único de operação obrigatório.',400);
         const input=await body(req);const digest=createHash('sha256').update(`${path}\n${JSON.stringify(input)}`).digest('hex');
         const actions={
+          '/api/recipients':()=>store.saveRecipient(input),'/api/invoice-drafts':()=>store.addDraft(input),
           '/api/company':()=>store.saveCompany(input),'/api/services':()=>store.addService(input),'/api/history':()=>store.saveHistory(input),
           '/api/documents':()=>store.addDocument(input),'/api/expenses':()=>store.addExpense(input),'/api/bank/import':()=>store.importBank(input),
           '/api/allocations':()=>store.allocate(input),'/api/journals':()=>store.addJournal(input),'/api/obligations':()=>store.obligation(input),
           '/api/period/close':()=>store.closePeriod(input),'/api/period/reopen':()=>store.reopen(input)
         };
         let action=actions[path];const cancel=path.match(/^\/api\/documents\/(\d+)\/cancel$/),undo=path.match(/^\/api\/allocations\/(\d+)\/reverse$/);
+        const review=path.match(/^\/api\/invoice-drafts\/(\d+)\/review$/),discard=path.match(/^\/api\/invoice-drafts\/(\d+)\/discard$/);
+        if(review)action=()=>store.reviewDraft(Number(review[1]),input);if(discard)action=()=>store.discardDraft(Number(discard[1]),input);
         if(cancel)action=()=>store.cancelDocument(Number(cancel[1]),input);if(undo)action=()=>store.unallocate(Number(undo[1]),input);
         ensure(action,'Recurso não encontrado.',404);return json(res,200,store.execute(key,digest,action));
       }

@@ -14,6 +14,6 @@ const filename=resolve(process.env.RTC_DB_PATH||resolve(root,'var','rtc.sqlite')
 ensure(!filename.startsWith(resolve(root,'dist')+sep),'O banco não pode ficar na pasta pública dist.',500);
 const origin=process.env.RTC_PUBLIC_ORIGIN||`http://${host==='::1'?'[::1]':host}:${port}`;
 const store=new Store(filename),server=createApplication(store,{origin});
-server.listen(port,host,()=>console.log(`RTC gestão 0.2.0: ${origin}/ (SQLite local; integrações fiscais pendentes)`));
+server.listen(port,host,()=>console.log(`RTC gestão 0.3.0: ${origin}/ (SQLite local; integrações fiscais pendentes)`));
 let stopping=false;const stop=()=>{if(stopping)return;stopping=true;server.close(()=>{store.close();process.exit(0);});setTimeout(()=>{server.closeAllConnections();},5000).unref();};
 process.on('SIGINT',stop);process.on('SIGTERM',stop);

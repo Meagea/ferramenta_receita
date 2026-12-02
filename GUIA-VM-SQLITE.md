@@ -1,6 +1,8 @@
-# Piloto interno com SQLite · v0.2
+# Piloto interno com SQLite · v0.3
 
 Esta versão implementa persistência e gestão gerencial para uma ME/EPP do Simples Nacional prestadora de serviços. É um piloto para homologação por Contabilidade e Projetos. Não é um emissor fiscal, não transmite PGDAS-D e não substitui a responsabilidade profissional contábil.
+
+Para preparação de NFS-e e acesso A1/A3/gov.br, consulte [o guia de Curitiba](EMISSAO-NFSE-CURITIBA.md). A emissão assistida ocorre no portal oficial; a integração automática ainda não foi implementada.
 
 ## Executar na VM
 

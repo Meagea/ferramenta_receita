@@ -1,4 +1,5 @@
 import {previousMonths,previewTax} from './management-domain.js';
+import {recipientInput,draftInput,ISSUANCE_INFO} from './issuance-domain.js';
 
 const clone=value=>JSON.parse(JSON.stringify(value));
 export class DemoClient {
@@ -11,6 +12,10 @@ export class DemoClient {
       bank:[{id:1,external_id:'DEMO-BANCO-001',date:'2026-12-01',description:'Recebimento fictício parcial',amount_cents:600000},{id:2,external_id:'DEMO-BANCO-002',date:'2026-12-01',description:'Pagamento fictício',amount_cents:-150000}],
       allocations:[],journals:[],trial:[],closures:[],obligations:[],audit:[],accounts:[{code:'1.1.01',name:'Banco principal'},{code:'1.1.02',name:'Clientes'},{code:'1.1.03',name:'Retenções a conferir'},{code:'2.1.01',name:'Fornecedores'},{code:'2.1.02',name:'Tributos a recolher'},{code:'3.1.01',name:'Receitas de serviços'},{code:'4.1.01',name:'Despesas operacionais'},{code:'5.1.01',name:'Patrimônio / ajustes de abertura'}]};
     this.next=100;
+    this.data.company={...this.data.company,cnpj:'12ABC34501DE35',municipality:'Curitiba',state:'PR'};
+    this.data.issuance=ISSUANCE_INFO;
+    this.data.recipients=[{id:1,cnpj:'12345678000195',name:'Cliente Fictício · Exemplo',municipality:'Curitiba',state:'PR',ibge_code:'4106902',postal_code:'80000000',street:'Rua fictícia',number:'100',district:'Bairro de exemplo',email:''}];
+    this.data.drafts=[];
   }
   ledger(data,month){
     const lines=[...data.journals];let id=0;
@@ -26,7 +31,10 @@ export class DemoClient {
     const d=this.data, id=++this.next;
     const month=input.competence||input.month||input.date?.slice(0,7);
     if(month&&d.closures.some(c=>c.active&&c.month===month)&&!path.endsWith('/reopen'))throw new Error('Competência encerrada. Reabra com justificativa.');
-    if(path==='/api/company')d.company={...input,id:1};
+    if(path==='/api/recipients'){const value=recipientInput(input);if(d.recipients.some(r=>r.cnpj===value.cnpj&&r.id!==input.id))throw new Error('CNPJ já cadastrado.');if(input.id){const old=d.recipients.find(r=>r.id===input.id);if(!old||old.cnpj!==value.cnpj)throw new Error('CNPJ não pode ser alterado.');Object.assign(old,value);}else d.recipients.push({...value,id});}
+    else if(path==='/api/invoice-drafts'){const value=draftInput(input);if(d.drafts.some(row=>row.reference===value.reference))throw new Error('Referência já cadastrada.');const recipient=d.recipients.find(r=>r.id===value.recipient_id),service=d.services.find(s=>s.id===value.service_id);if(!recipient||!service)throw new Error('Cadastre cliente e serviço.');d.drafts.unshift({id,reference:value.reference,competence:value.competence,status:'draft',reviewed_by:'',payload:clone({...value,company:d.company,recipient,service,fiscal_status:'not_issued',authorized_xml:null})});}
+    else if(path.match(/^\/api\/invoice-drafts\/\d+\/(review|discard)$/)){const row=d.drafts.find(r=>r.id===Number(path.split('/')[3]));if(!row)throw new Error('Rascunho não encontrado.');if(d.closures.some(c=>c.active&&c.month===row.competence))throw new Error('Competência encerrada.');if(path.endsWith('/review')){if(row.status!=='draft'||!input.confirmed||!input.reviewer)throw new Error('Confirme os dados e o responsável pelo rascunho.');row.status='reviewed';row.reviewed_by=input.reviewer;}else{if(!input.reason)throw new Error('Informe o motivo.');row.status='discarded';}}
+    else if(path==='/api/company')d.company={...input,id:1};
     else if(path==='/api/services')d.services.unshift({...input,id});
     else if(path==='/api/history'){d.history=d.history.filter(h=>h.month!==input.month);d.history.push(input);}
     else if(path==='/api/documents'){if(d.documents.some(row=>row.number===input.number))throw new Error('Referência já cadastrada.');const retained=Object.values(input.retention).reduce((s,v)=>s+v,0);if(retained>input.gross_cents)throw new Error('Retenções superiores ao valor bruto.');d.documents.unshift({...input,id,retained_cents:retained,cancelled:0,paid_cents:0});}

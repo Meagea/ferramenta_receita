@@ -2,6 +2,7 @@ import { DatabaseSync, backup } from 'node:sqlite';
 import { readFileSync, mkdirSync, chmodSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DomainError, ensure, text, cents, period, date, identifier, previewTax } from './domain.mjs';
+import {cnpj,recipientInput,draftInput,ISSUANCE_INFO} from '../dist/assets/issuance-domain.js';
 
 const now = () => new Date().toISOString();
 export class Store {
@@ -13,9 +14,9 @@ export class Store {
     ensure(version[0] > 3 || (version[0] === 3 && (version[1] > 51 || (version[1] === 51 && version[2] >= 3))), 'Atualize o runtime: SQLite 3.51.3 ou superior é obrigatório para WAL.', 500);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;');
     const schema = this.db.prepare('PRAGMA user_version').get().user_version;
-    ensure(schema <= 1, 'Banco de uma versão mais nova. Não executar downgrade.', 500);
+    ensure(schema <= 2, 'Banco de uma versão mais nova. Não executar downgrade.', 500);
     this.db.exec('BEGIN IMMEDIATE');
-    try { this.db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')); this.db.exec('PRAGMA user_version=1; COMMIT'); }
+    try { this.db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')); this.db.exec('PRAGMA user_version=2; COMMIT'); }
     catch (error) { this.db.exec('ROLLBACK'); throw error; }
     if (filename !== ':memory:' && process.platform !== 'win32') chmodSync(filename, 0o600);
   }
@@ -30,7 +31,7 @@ export class Store {
     return this.tx(()=>{const old=this.db.prepare('SELECT * FROM mutation_receipts WHERE key=?').get(key);if(old){ensure(old.digest===digest,'Identificador de operação reutilizado com dados diferentes.',409);return JSON.parse(old.result_json);}const result=fn();this.db.prepare('INSERT INTO mutation_receipts VALUES(?,?,?,?)').run(key,digest,JSON.stringify(result),now());return result;});
   }
   row(table, id) {
-    ensure(['services','documents','expenses','bank_transactions','allocations','journals'].includes(table), 'Tabela não permitida.', 500);
+    ensure(['services','documents','expenses','bank_transactions','allocations','journals','recipients','invoice_drafts'].includes(table), 'Tabela não permitida.', 500);
     const row = this.db.prepare(`SELECT * FROM ${table} WHERE id=?`).get(identifier(id));
     ensure(row, 'Registro não encontrado.', 404); return row;
   }
@@ -39,6 +40,21 @@ export class Store {
   }
   assertOpen(month) { period(month); ensure(!this.db.prepare('SELECT id FROM closures WHERE month=? AND active=1').get(month), 'Competência encerrada. Reabra com justificativa antes de alterar os registros.', 409); }
   company() { return this.db.prepare('SELECT * FROM company WHERE id=1').get() || null; }
+  saveRecipient(input){
+    const value=recipientInput(input),keys=Object.keys(value);
+    return this.tx(()=>{let id;if(input.id){id=identifier(input.id);ensure(this.row('recipients',id).cnpj===value.cnpj,'Para outro CNPJ, cadastre um novo tomador.');this.db.prepare(`UPDATE recipients SET ${keys.map(k=>`${k}=?`).join(',')},updated_at=? WHERE id=?`).run(...Object.values(value),now(),id);}else{id=Number(this.db.prepare(`INSERT INTO recipients(${keys.join(',')},created_at,updated_at) VALUES(${keys.map(()=>'?').join(',')},?,?)`).run(...Object.values(value),now(),now()).lastInsertRowid);}this.audit('tomador PJ salvo','recipients',id);return this.row('recipients',id);});
+  }
+  addDraft(input){
+    const value=draftInput(input),company=this.company();ensure(company,'Cadastre a empresa prestadora primeiro.');
+    const recipient=this.row('recipients',value.recipient_id),service=this.row('services',value.service_id);
+    ensure(company.cnpj!==recipient.cnpj,'Este fluxo atende prestação para outra empresa.');
+    return this.tx(()=>{this.assertOpen(value.competence);const payload={...value,company,recipient,service,provider:ISSUANCE_INFO.provider,fiscal_status:'not_issued',authorized_xml:null};const id=Number(this.db.prepare('INSERT INTO invoice_drafts(reference,recipient_id,service_id,competence,payload_json,created_at) VALUES(?,?,?,?,?,?)').run(value.reference,recipient.id,service.id,value.competence,JSON.stringify(payload),now()).lastInsertRowid);this.audit('rascunho B2B criado, sem emissão fiscal','invoice_drafts',id);return this.row('invoice_drafts',id);});
+  }
+  reviewDraft(id,input){
+    const reviewer=text(input.reviewer,'Responsável pela revisão',100);ensure(input.confirmed===true,'Confirme a conferência dos dados e do tratamento tributário.');
+    return this.tx(()=>{const row=this.row('invoice_drafts',id),payload=JSON.parse(row.payload_json);this.assertOpen(row.competence);ensure(row.status==='draft','Somente rascunhos abertos podem ser revisados.',409);cnpj(payload.company.cnpj);ensure(payload.company.reviewed_by,'O cadastro do prestador precisa estar conferido.');ensure(payload.service.reviewed_by&&payload.service.annex!=='PENDENTE','Classificação do serviço pendente de revisão.');ensure(payload.service.valid_from<=payload.service_date&&(!payload.service.valid_to||payload.service.valid_to>=payload.service_date),'Serviço fora da vigência.');this.db.prepare('UPDATE invoice_drafts SET status=\'reviewed\',reviewed_by=?,reviewed_at=? WHERE id=?').run(reviewer,now(),id);this.audit('rascunho revisado, ainda não emitido','invoice_drafts',id,reviewer);return this.row('invoice_drafts',id);});
+  }
+  discardDraft(id,input){return this.tx(()=>{const row=this.row('invoice_drafts',id);this.assertOpen(row.competence);ensure(row.status!=='discarded','Rascunho já descartado.',409);this.db.prepare('UPDATE invoice_drafts SET status=\'discarded\' WHERE id=?').run(id);this.audit('rascunho descartado, sem evento fiscal','invoice_drafts',id,undefined,text(input.reason,'Motivo',300));return {id};});}
   saveCompany(input) {
     const name = text(input.name, 'Razão social'), cnpj = text(input.cnpj, 'CNPJ', 18).replace(/[.\/-]/g, '').toUpperCase();
     ensure(/^[A-Z0-9]{12}\d{2}$/.test(cnpj), 'CNPJ: informe 14 posições no formato cadastral. A confirmação oficial não é feita automaticamente.');
@@ -150,7 +166,7 @@ export class Store {
     const tax=previewTax({company,services,documents,history},month);
     const closures=this.db.prepare('SELECT id,month,active,reviewer,note,created_at FROM closures ORDER BY id DESC').all();
     const obligations=this.db.prepare('SELECT * FROM obligations WHERE month=? ORDER BY kind').all(month);
-    return {company,services,history,documents,expenses,bank,allocations,journals,trial,closures,obligations,tax,accounts:this.db.prepare('SELECT * FROM accounts ORDER BY code').all(),audit:this.db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 100').all(),summary:{revenue_cents:sum(currentDocs,'gross_cents'),retained_cents:sum(currentDocs,'retained_cents'),expenses_cents:sum(currentExpenses,'amount_cents'),received_cents:currentBank.filter(b=>b.amount_cents>0).reduce((s,b)=>s+b.allocated_cents,0),receivable_cents:documents.filter(d=>!d.cancelled&&d.competence<=month).reduce((s,d)=>s+d.gross_cents-d.retained_cents-d.paid_cents,0),unmatched_count:currentBank.filter(b=>Math.abs(b.amount_cents)>b.allocated_cents).length,closed:closures.some(c=>c.active&&c.month===month)},period:month,version:'0.2.0',fiscal_integration:false};
+    return {...this.issuanceState(),company,services,history,documents,expenses,bank,allocations,journals,trial,closures,obligations,tax,accounts:this.db.prepare('SELECT * FROM accounts ORDER BY code').all(),audit:this.db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 100').all(),summary:{revenue_cents:sum(currentDocs,'gross_cents'),retained_cents:sum(currentDocs,'retained_cents'),expenses_cents:sum(currentExpenses,'amount_cents'),received_cents:currentBank.filter(b=>b.amount_cents>0).reduce((s,b)=>s+b.allocated_cents,0),receivable_cents:documents.filter(d=>!d.cancelled&&d.competence<=month).reduce((s,d)=>s+d.gross_cents-d.retained_cents-d.paid_cents,0),unmatched_count:currentBank.filter(b=>Math.abs(b.amount_cents)>b.allocated_cents).length,closed:closures.some(c=>c.active&&c.month===month)},period:month,version:'0.3.0',fiscal_integration:false};
   }
   closePeriod(input) {
     const month=period(input.month),reviewer=text(input.reviewer,'Responsável pela revisão',100),note=text(input.note||'','Observação',300,false);
@@ -162,5 +178,6 @@ export class Store {
     return this.tx(()=>{const old=this.db.prepare('SELECT id FROM closures WHERE month=? AND active=1').get(month);ensure(old,'Período não está encerrado.',409);this.db.prepare('UPDATE closures SET active=0 WHERE id=?').run(old.id);this.audit('competência reaberta','closures',old.id,reviewer,reason);return {month};});
   }
   async backupTo(filename) { ensure(this.filename!==':memory:','Backup exige banco persistente.');await backup(this.db,filename);return {filename}; }
+  issuanceState(){return {issuance:ISSUANCE_INFO,recipients:this.db.prepare('SELECT * FROM recipients ORDER BY name,id').all(),drafts:this.db.prepare('SELECT * FROM invoice_drafts ORDER BY id DESC').all().map(row=>{const {payload_json,...metadata}=row;return {...metadata,payload:JSON.parse(payload_json)};})};}
   closedSnapshot(id) { identifier(id);const row=this.db.prepare('SELECT snapshot_json FROM closures WHERE id=?').get(id);ensure(row,'Fechamento não encontrado.',404);return JSON.parse(row.snapshot_json); }
 }

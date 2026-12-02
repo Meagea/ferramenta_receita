@@ -23,6 +23,15 @@ test('API: sessão, origem, CSRF, idempotência, isolamento de arquivos e persis
     assert.equal((await call('/api/company','POST',headers,input)).status,200);
     assert.equal(store.db.prepare('SELECT COUNT(*) n FROM audit').get().n,1);
     assert.equal((await call('/api/company','POST',headers,{...input,name:'Alterada'})).status,409);
+    const operationHeaders=number=>({...headers,'Idempotency-Key':`00000000-0000-4000-8000-${String(number).padStart(12,'0')}`});
+    const recipient={name:'Cliente fictício',cnpj:'12345678000195',municipality:'Curitiba',state:'PR',ibge_code:'4106902',postal_code:'80000000',street:'Rua fictícia',number:'1',district:'Exemplo'};
+    assert.equal((await call('/api/recipients','POST',operationHeaders(2),recipient)).status,200);
+    assert.equal((await call('/api/services','POST',operationHeaders(3),{code:'TESTE',name:'Serviço fictício',annex:'III',valid_from:'2026-01-01',reviewed_by:'Revisor'})).status,200);
+    const draft={reference:'TESTE-API',recipient_id:1,service_id:1,service_date:'2026-12-01',competence:'2026-12',due_date:'2026-12-20',national_code:'010101',description:'Teste fictício',gross_cents:10000,access_method:'A3',status:'authorized'};
+    assert.equal((await call('/api/invoice-drafts','POST',operationHeaders(4),draft)).status,200);
+    const fiscalState=JSON.parse((await call('/api/state?period=2026-12','GET',{Cookie:cookie})).body);
+    assert.equal(fiscalState.drafts[0].payload.access_method,'A3');assert.equal(fiscalState.drafts[0].status,'draft');assert.equal(fiscalState.summary.revenue_cents,0);
+    assert.equal((await call('/api/invoice-drafts/1/transmit','POST',operationHeaders(5),{})).status,404);
     const state=await call('/api/state?period=2026-12','GET',{Cookie:cookie});assert.equal(JSON.parse(state.body).company.name,input.name);
     for(const path of ['/server/schema.sql','/.env','/var/rtc.sqlite','/../server/store.mjs'])assert.equal((await call(path)).status,404);
     assert.equal((await call('/assets/runtime.js','GET',{'Sec-Fetch-Site':'cross-site'})).status,403);
