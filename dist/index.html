@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Protótipo demonstrativo do espaço de conferência RTC. Apenas cenários fictícios, sem conexão com motores fiscais.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#132c35">
+  <title>RTC · Espaço contábil</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script src="./assets/fixtures.js" defer></script>
+  <script src="./assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ir para o conteúdo</a>
+  <div id="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="dialog-heading"><span class="eyebrow">PRIMEIROS PASSOS</span><button class="icon-button" id="close-guide" aria-label="Fechar guia">×</button></div>
+    <h2 id="guide-title">Explore o fluxo com tranquilidade.</h2>
+    <p>Este ambiente apresenta a experiência proposta para a equipe. Nenhum motor da Receita está conectado.</p>
+    <ol class="guide-steps">
+      <li><strong>Escolha uma ferramenta.</strong><span>Regime Regular, Simples Nacional ou DANFSe.</span></li>
+      <li><strong>Use os exemplos disponíveis.</strong><span>Os cenários e arquivos são inteiramente fictícios.</span></li>
+      <li><strong>Confira o retorno.</strong><span>Explore resultados, erros por item e exportação demonstrativa.</span></li>
+      <li><strong>Avalie a experiência.</strong><span>Anote dúvidas e ajustes para a equipe de Projetos.</span></li>
+    </ol>
+    <div class="notice notice-amber">Não insira documentos reais. O protótipo não calcula tributos nem valida obrigações fiscais.</div>
+    <button class="button primary full" id="start-guide">Começar a explorar</button>
+  </dialog>
+  <noscript>Ative o JavaScript para explorar o protótipo. Use somente os exemplos fictícios fornecidos.</noscript>
+</body>
+</html>

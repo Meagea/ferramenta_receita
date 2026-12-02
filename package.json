@@ -1,0 +1,13 @@
+{
+  "name": "rtc-espaco-contabil-prototipo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Protótipo estático e demonstrativo para avaliação do fluxo contábil RTC.",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "check": "node scripts/check.mjs",
+    "build": "node scripts/check.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

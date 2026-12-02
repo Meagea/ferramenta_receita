@@ -1,0 +1,5 @@
+Validação do protótipo 0.1.0 - 01/12/2026
+
+Verificados: sintaxe JavaScript; recursos locais; consistência das fixtures e XML; ausência de APIs de conexão/persistência no código; HTTP 200 na raiz e em subpasta; navegação no navegador; guia modal; cenários completos e parciais de Regular e Simples; subtotal parcial; acionamento da exportação JSON; carregamento da amostra XML; rejeição de arquivo diferente; prévia do documento; layout e menu a 390 px; recarga com limpeza da sessão; console sem erros na página final.
+
+Limites: não há integração com motores oficiais nem cálculo fiscal. A captura automática do download não concluiu; o acionamento e a mensagem de exportação foram conferidos. Publicação real no GitHub Pages depende do repositório de destino e ainda não foi executada. Não se trata de auditoria integral de segurança ou acessibilidade.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFSe ambiente="DEMONSTRACAO">
+  <identificador>AMOSTRA_RTC_DEMO_001</identificador>
+  <prestador>EMPRESA FICTICIA DE EXEMPLO</prestador>
+  <tomador>CLIENTE FICTICIO DE EXEMPLO</tomador>
+  <descricao>Prestacao de servico exclusivamente demonstrativa</descricao>
+  <valor>4800.00</valor>
+  <aviso>SEM VALOR FISCAL. NAO E UM XML FISCAL AUTORIZADO.</aviso>
+</NFSe>
